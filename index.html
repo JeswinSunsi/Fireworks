@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+<title>Fireworks Challenge • M Souq</title>
+<style>
+
+  .greeting-txt {
+    font-weight: 300;
+    font-size: clamp(1rem, 3.8vw, 1.8rem);
+    margin-bottom: 0.5rem;
+    }
+
+html,body{
+  height:100%;margin:0;background:#000;overflow:hidden;
+font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif !important;}
+canvas{
+  display:block;cursor:crosshair;
+  width:100%;height:100%;
+  background: radial-gradient(ellipse at top, #00111f 0%, #000 80%);
+}
+
+html, body {
+  touch-action: manipulation;
+}
+
+
+
+.ui {
+  position: absolute; z-index:11;
+  left:50%; transform:translateX(-50%);
+  top:6vh; width:92%; max-width:1100px;
+  display:flex; flex-direction:column; align-items:center;
+  pointer-events:none;
+}
+
+.stat-strip {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 14px 0 12px;
+  pointer-events: none;
+}
+
+.stat-pill {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  pointer-events: none;
+}
+
+.stat-pill::before {
+  content: '•';
+  font-weight: 700;
+  opacity: 0.6;
+  transform: translateY(-1px);
+}
+
+.stat-pill.is-boost {
+  background: linear-gradient(120deg, rgba(210,31,60,0.94), rgba(255,209,102,0.85));
+  box-shadow: 0 8px 26px rgba(210, 31, 60, 0.35);
+  transform: translateY(-2px) scale(1.03);
+  animation: pillPop 0.6s ease;
+}
+
+/* Combo color states: x2–x5 = red, x6–x10 = gold */
+.stat-pill.combo-red,
+.stat-pill.combo-red.is-boost {
+  background: linear-gradient(120deg, rgba(210,31,60,0.95), rgba(210,31,60,0.95)) !important;
+  box-shadow: 0 8px 26px rgba(210, 31, 60, 0.45);
+  color: #ffffff;
+}
+
+.stat-pill.combo-gold,
+.stat-pill.combo-gold.is-boost {
+  background: linear-gradient(120deg, rgba(210,31,60,0.95), rgba(210,31,60,0.95)) !important;
+  box-shadow: 0 8px 26px rgba(210, 31, 60, 0.45);
+  color: #ffffff;
+}
+
+@keyframes pillPop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-4px) scale(1.08); }
+  65% { transform: translateY(-1px) scale(1.02); }
+  100% { transform: translateY(-2px) scale(1.03); }
+}
+
+.combo-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 0 12px rgba(0,0,0,0.35);
+  pointer-events: none;
+  margin-bottom: 10px;
+}
+
+.combo-track-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: linear-gradient(90deg, #D21F3C 0%, #ff7f50 50%, #ffd166 100%);
+  opacity: 0.25;
+  transition: width 0.18s linear, opacity 0.3s ease;
+}
+
+.card {
+  pointer-events: auto;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  border-radius: 8px;
+  padding: 16px 22px;
+  color: #f5f5f5;
+  text-align: center;
+  box-shadow: 0 0 25px rgba(255, 255, 255, 0.1),
+              inset 0 0 20px rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  position: relative;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 30px rgba(255, 255, 255, 0.2),
+              inset 0 0 25px rgba(255, 255, 255, 0.07);
+}
+
+.card.is-charged {
+  box-shadow: 0 0 35px rgba(210, 31, 60, 0.45),
+              inset 0 0 25px rgba(255, 255, 255, 0.1);
+  transform: translateY(-6px) scale(1.01);
+}
+
+.card.is-charged::before {
+  opacity: 0.6;
+}
+
+.card.is-charged::after {
+  opacity: 0.45;
+}
+
+.card::before, .card::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.card::before {
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: radial-gradient(circle at top left, rgba(255,255,255,0.2), transparent 70%);
+  opacity: 0.4;
+}
+
+.card::after {
+  bottom: 0; right: 0;
+  width: 100%; height: 100%;
+  background: radial-gradient(circle at bottom right, rgba(255,255,255,0.15), transparent 70%);
+  opacity: 0.3;
+}
+
+
+h1{
+  margin:0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-size:2.2rem;
+  line-height:1;
+}
+
+h1 .highlight{
+  color:#D21F3C;
+  font-weight:800;
+  font-size: clamp(1.4rem, 6.2vw, 3rem) !important;
+  line-height: 1.1;
+  display:inline-block;
+}
+
+p.desc{
+  margin:6px 0 0 0;
+  opacity:0.95;
+  pointer-events:none;
+  animation:shimmer 1800ms infinite;
+}
+
+@keyframes shimmer {
+  0% {opacity:0.25}
+  50% {opacity:1}
+  100% {opacity:0.25}
+}
+
+@keyframes fadeOutTip {
+  0% {opacity:1;}
+  100% {opacity:0;}
+}
+
+.center-tip {
+  padding: 0;
+  width: 100%;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  pointer-events: none;
+  font-size: 1.1rem;
+  color: #D21F3C;
+  text-align: center;
+  animation: shimmer 1800ms infinite;
+  text-shadow: 0 0 10px rgba(210, 31, 60, 0.5);
+  transition: opacity 0.8s ease-out;
+}
+
+.center-tip.fade-out {
+  animation: fadeOutTip 0.8s ease-out forwards;
+}
+
+.controls{
+  margin-top:10px;
+  display:flex;gap:8px;align-items:center;
+  justify-content:center;flex-wrap:wrap;
+}
+.counter-score {
+  font-size: clamp(1.2rem, 3.8vw, 2rem);
+  font-weight: 800;
+  color: #ffd166;
+  display: block;
+  text-shadow: 0 4px 16px rgba(0,0,0,0.35);
+}
+
+.counter-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.88rem;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.78);
+}
+.btn{
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #D21F3C 0%, #007A3D 100%);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(210, 31, 60, 0.3),
+              inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(210, 31, 60, 0.5),
+              inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn:hover::before {
+  opacity: 1;
+}
+
+.btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(210, 31, 60, 0.4);
+}
+
+.btn-small {
+  padding: 18px 28px;
+  width: 100%;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #D21F3C 0%, #B01830 100%);
+  background-size: 200% 100%;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.15rem;
+  cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(210, 31, 60, 0.4),
+              0 2px 8px rgba(0, 0, 0, 0.2),
+              inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  letter-spacing: 0.5px;
+}
+
+.btn-small::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: shine 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.btn-small::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.2) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.btn-small:hover {
+  transform: translateY(-3px) scale(1.02);
+  background-position: 100% 0;
+  box-shadow: 0 8px 28px rgba(210, 31, 60, 0.6),
+              0 4px 12px rgba(210, 31, 60, 0.3),
+              inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.btn-small:hover::after {
+  opacity: 1;
+}
+
+.btn-small:active {
+  transform: translateY(-1px) scale(0.98);
+  box-shadow: 0 4px 15px rgba(210, 31, 60, 0.5),
+              0 2px 6px rgba(0, 0, 0, 0.2),
+              inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.language-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.language-buttons .lang-btn {
+  flex: 1 1 150px;
+  min-width: 140px;
+}
+
+@keyframes shine {
+  0% { left: -100%; }
+  50% { left: 100%; }
+  100% { left: 100%; }
+}
+
+/*.overlay + welcome/score modals */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75); /* much darker so background is not visible */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px); /* iOS Safari */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.overlayBox {
+  position: relative;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 26px 24px 20px;
+  border-radius: 20px;
+  text-align: left;
+  color: #f7f7f7;
+  max-width: 80%;
+  max-height: calc(100vh - 40px);
+  width: auto;
+  margin: 20px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  animation: modalPop 0.55s cubic-bezier(0.22, 1.05, 0.36, 1) forwards;
+}
+
+.overlayBox::before,
+.overlayBox::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlayBox::before {
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.25), transparent 50%),
+    radial-gradient(circle at bottom right, rgba(255, 255, 255, 0.15), transparent 50%);
+  opacity: 0.6;
+}
+
+.overlayBox::after {
+  background:
+    linear-gradient(135deg,
+      rgba(255, 255, 255, 0.1) 0%,
+      transparent 50%,
+      rgba(255, 255, 255, 0.05) 100%);
+  opacity: 0.4;
+}
+
+
+.overlay-header-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffd166;
+  background: rgba(0,0,0,0.7);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 0 14px rgba(0,0,0,0.8);
+  margin-bottom: 5px;
+  position: relative;
+  z-index: 1;
+}
+
+.overlay-header-tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #D21F3C;
+  box-shadow: 0 0 8px rgba(210,31,60,0.9);
+}
+
+.overlayBox h2 {
+  margin: 2px 0 6px;
+  font-size: clamp(1.8rem, 7vw, 3.1rem);
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 0 18px rgba(0, 0, 0, 0.8),
+    0 0 30px rgba(210, 31, 60, 0.7);
+  position: relative;
+  z-index: 1;
+}
+
+.overlayBox h2 span.highlight-title {
+  display: inline-block;
+  background: linear-gradient(120deg, #ffd166, #ffffff, #ffd166);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.overlay-subtitle {
+  font-size: 0.9rem;
+  opacity: 0.9;
+  margin-bottom: 0.75rem;
+  color: rgba(255,255,255,0.9);
+  position: relative;
+  z-index: 1;
+}
+
+.modal-meta-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 8px;
+  margin: 8px 0 16px;
+  position: relative;
+  z-index: 1;
+}
+
+/* When the meta strip is used just for an image, make it flex so the
+   image width is relative to the full modal, not a 1/3 grid cell. */
+.modal-meta-strip--image {
+  display: flex;
+  justify-content: center;
+}
+
+.modal-meta-pill {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(255,255,255,0.16);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255,255,255,0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-meta-label {
+  opacity: 0.7;
+}
+
+.modal-meta-value {
+  font-weight: 800;
+  margin-top: 2px;
+  color: #ffd166;
+}
+
+.tip-p {
+  margin-bottom: 0.9rem;
+  line-height: 1.45rem;
+  font-size: 0.86rem;
+  position: relative;
+  z-index: 1;
+}
+
+.tip-p strong {
+  color: #ffd166;
+}
+
+.tip-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.35rem 0 0;
+}
+
+.tip-list li {
+  margin: 3px 0;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tip-list-badge {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #ffffff, #D21F3C);
+  box-shadow: 0 0 8px rgba(210, 31, 60, 0.7);
+  flex-shrink: 0;
+}
+
+.modal-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 1.1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.modal-footer-left {
+  text-align: left;
+  font-size: 0.76rem;
+  opacity: 0.85;
+}
+
+.footer-highlight {
+  display: block;
+  font-weight: 700;
+  color: #ffd166;
+}
+
+.footer-sub {
+  display: block;
+  color: rgba(255,255,255,0.8);
+}
+
+.bonus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(255, 209, 102, 0.2), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 209, 102, 0.6);
+  font-size: 0.72rem;
+  color: #ffd166;
+  margin-top: 4px;
+}
+
+.bonus-badge span {
+  font-weight: 800;
+}
+
+.modal-footer-right {
+  flex: 1;
+}
+
+.btn-small {
+  margin-top: 0.5rem;
+  padding: 14px 28px;
+}
+
+.start-cta-label {
+  display: block;
+  font-size: 6.6vw;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.9;
+}
+
+.start-cta-main {
+  display: block;
+  font-size: 1.06rem;
+}
+
+.start-cta-sub {
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+@keyframes modalPop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.9); }
+  60% { opacity: 1; transform: translateY(-4px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes orbitGlow {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.04); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes fadeIn {
+  from {opacity: 0; transform: scale(0.9);}
+  to {opacity: 1; transform: scale(1);}
+}
+
+/* --- Score overlay: mobile-game flair, matching welcome modal theme --- */
+.scoreOverlayBox {
+  position: relative;
+  /* Match glassmorphism of .overlayBox (start modal) but slightly softer */
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 24px;
+  padding: 26px 22px 20px;
+  color: #ffffff;
+  max-width: 520px;
+  max-height: calc(100vh - 40px);
+  width: 88vw;
+  margin: 20px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  text-align: center;
+  animation: modalPop 0.55s cubic-bezier(0.22, 1.05, 0.36, 1) forwards;
+}
+
+.scoreOverlayBox::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Softer highlights so the blur feels like the start modal,
+     not a hard circular halo */
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.16), transparent 60%),
+    radial-gradient(circle at bottom right, rgba(255, 255, 255, 0.08), transparent 60%);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.scoreOverlayBox-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.scoreHeaderBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.scoreHeaderBadge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #D21F3C;
+  box-shadow: 0 0 10px rgba(210, 31, 60, 0.9);
+}
+
+.scoreTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.scoreTitleEmojiBurst {
+  font-size: 1.8rem;
+  filter: drop-shadow(0 0 12px rgba(0, 0, 0, 0.65));
+}
+
+.scoreTitleText {
+  font-size: clamp(1.6rem, 6.4vw, 2.2rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 14px rgba(0, 0, 0, 0.9),
+    0 0 26px rgba(210, 31, 60, 0.85);
+  background: linear-gradient(120deg, #ffd166, #ffffff, #ffd166);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.scoreArtWrap {
+  margin: 14px 0 10px;
+}
+
+.scoreArtMedal {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 20%, #ffffff, rgba(255, 255, 255, 0.06)),
+    conic-gradient(from 220deg, #D21F3C, #ffffff, #007A3D, #ffd166, #D21F3C);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.7),
+    0 0 20px rgba(210, 31, 60, 0.9);
+  position: relative;
+  overflow: hidden;
+}
+
+.scoreArtMedal::after {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.4) inset;
+}
+
+.scoreArtMedal-inner {
+  position: relative;
+  z-index: 1;
+  font-size: 2.4rem;
+}
+
+.scoreSummaryText {
+  font-size: 0.95rem;
+  margin: 1.1rem 0 0.45rem;
+}
+
+.scoreSummaryText strong {
+  color: #ffd166;
+}
+
+.scoreHighRow {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ffd166;
+  margin-bottom: 0.75rem;
+}
+
+.scoreButtonsRow {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.2rem;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.scoreBtn {
+  width: 100%;
+}
+
+.scoreBtnLabelMain {
+  display: block;
+}
+
+html.low-power .scoreOverlayBox {
+  background: #151515;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+}
+
+@media (max-width: 700px) {
+  .scoreArtMedal {
+    width: 100px;
+    height: 100px;
+  }
+}
+
+
+.bottom-gradient{
+  position:fixed;
+  bottom:0;left:0;
+  width:100%;height:5rem;
+  background:linear-gradient(to top, rgba(210,31,60,0.25), transparent);
+  pointer-events:none;
+  z-index:5;
+}
+
+/* Timer badge */
+.game-timer{
+  position: fixed;
+  bottom: 40vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  color: rgba(210, 31, 60, 0.9);
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-align: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-shadow: 0 0 10px rgba(210, 31, 60, 0.55), 0 0 24px rgba(210, 31, 60, 0.35);
+  font-size: clamp(1.6rem, 12vw, 12rem);
+  animation: shimmer 1800ms infinite;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Make ribbon usable as a button */
+.ribbon{
+  cursor: pointer;
+  border: none;
+    border: 1px solid rgba(255,255,255,0.15);
+}
+
+.milestone-popup {
+  position: fixed;
+  bottom: 8vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  font-size: 6vw !important;
+  font-weight: 900;
+  color: #ffd166;
+  text-shadow: 0 0 30px rgba(255, 209, 102, 0.8),
+               0 0 60px rgba(255, 209, 102, 0.5);
+  pointer-events: none;
+  animation: milestoneAnimation 3s ease-out forwards;
+  white-space: nowrap;
+}
+
+@keyframes milestoneAnimation {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.2);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.8);
+  }
+}
+
+/* (Removed DOM-based falling confetti for cleaner sky) */
+
+html.low-power .card,
+html.low-power .overlayBox {
+  backdrop-filter: none;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+}
+
+html.low-power .card {
+  background: rgba(24, 24, 24, 0.82);
+}
+
+html.low-power .overlayBox {
+  background: rgba(24, 24, 24, 0.88);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html.low-power .btn,
+html.low-power .btn-small {
+  transition: transform 0.2s ease;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* Keep button shine disabled in low-power, but tone down other animations instead of removing */
+html.low-power .btn::before,
+html.low-power .btn-small::before,
+html.low-power .btn-small::after {
+  animation: none !important;
+}
+
+/* Softer shimmer for the center tip */
+html.low-power .center-tip {
+  animation: shimmer 2600ms ease-in-out infinite !important;
+  opacity: 0.75;
+  text-shadow: none;
+}
+
+/* Softer combo pill boost animation */
+html.low-power .stat-pill.is-boost {
+  animation: pillPop 0.35s ease !important;
+  transform: translateY(-1px) scale(1.01) !important;
+  box-shadow: 0 6px 18px rgba(210, 31, 60, 0.28) !important;
+}
+
+/* Toned down charged card effect */
+html.low-power .card.is-charged {
+  box-shadow: 0 0 24px rgba(210, 31, 60, 0.28) !important;
+  transform: translateY(-3px) scale(1.005) !important;
+}
+
+/* Faster, lighter milestone animation */
+html.low-power .milestone-popup {
+  animation: milestoneAnimation 1.4s ease-out forwards !important;
+  text-shadow: 0 0 18px rgba(210, 31, 60, 0.55), 0 0 32px rgba(210, 31, 60, 0.35) !important;
+}
+
+html.low-power .card.is-charged {
+  box-shadow: 0 0 24px rgba(210, 31, 60, 0.28);
+}
+
+html.low-power .center-tip {
+  text-shadow: none;
+}
+
+html.low-power .stat-pill {
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html.low-power .combo-track-fill {
+  transition: width 0.2s linear;
+}
+
+html.low-power .card:hover,
+html.low-power .btn:hover,
+html.low-power .btn-small:hover {
+  transform: translateY(-2px);
+}
+
+@media (max-width:700px){
+  h1{font-size:1.4rem}
+  /* highlight keeps clamp responsiveness; optionally nudge smaller on very small screens */
+  h1 .highlight{font-size: clamp(1.2rem, 7.2vw, 2.2rem) !important}
+  .center-tip{font-size:0.95rem;}
+  .milestone-popup { font-size: 4rem; }
+  .stat-strip{margin:12px 0 10px;gap:6px;}
+  .stat-pill{padding:6px 12px;font-size:0.74rem;letter-spacing:0.3px;}
+  
+  /* Make welcome modal more compact on small screens */
+  .overlayBox {
+    width: calc(100vw - 32px);
+    max-width: 90%;
+    max-height: calc(100vh - 32px);
+    margin: 16px;
+    padding: 20px 18px 16px;
+  }
+  
+  .overlayBox h2 {
+    font-size: clamp(1.5rem, 6vw, 2.4rem);
+  }
+  
+  .modal-meta-strip {
+    gap: 6px;
+  }
+  
+  .modal-meta-pill {
+    padding: 5px 8px;
+    font-size: 0.68rem;
+  }
+  
+  .tip-p {
+    font-size: 0.82rem;
+    margin-bottom: 0.8rem;
+  }
+  
+  .tip-list li {
+    font-size: 0.8rem;
+  }
+  
+  /* Make victory modal more compact on small screens */
+  .scoreOverlayBox {
+    width: calc(100vw - 32px);
+    max-width: 90%;
+    max-height: calc(100vh - 32px);
+    margin: 16px;
+    padding: 20px 18px 16px;
+    border-radius: 20px;
+  }
+  
+  .scoreArtMedal {
+    width: 90px;
+    height: 90px;
+  }
+  
+  .scoreArtMedal-inner {
+    font-size: 2rem;
+  }
+  
+  .scoreTitleText {
+    font-size: clamp(1.3rem, 5.5vw, 1.8rem);
+  }
+  
+  .scoreSummaryText {
+    font-size: 0.85rem;
+  }
+  
+  .scoreStatsGrid {
+    gap: 6px;
+  }
+  
+  .scoreStatCard {
+    padding: 5px 6px;
+    font-size: 0.65rem;
+  }
+  
+  .scoreButtonsRow {
+    margin-top: 1rem;
+  }
+  
+  .btn-small {
+    padding: 9px 20px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 400px) {
+  /* Extra small screens - further reduction for welcome modal */
+  .overlayBox {
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    margin: 12px;
+    padding: 16px 14px 14px;
+  }
+  
+  .overlayBox h2 {
+    font-size: clamp(1.3rem, 5.5vw, 2rem);
+  }
+  
+  .overlay-header-tag {
+    font-size: 0.65rem;
+    padding: 3px 8px;
+  }
+  
+  .modal-meta-pill {
+    padding: 4px 6px;
+    font-size: 0.64rem;
+  }
+  
+  .tip-p {
+    font-size: 0.78rem;
+  }
+  
+  .tip-list li {
+    font-size: 0.76rem;
+  }
+  
+  /* Extra small screens - further reduction for victory modal */
+  .scoreOverlayBox {
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    margin: 12px;
+    padding: 16px 14px 14px;
+    border-radius: 16px;
+  }
+  
+  .scoreArtMedal {
+    width: 80px;
+    height: 80px;
+  }
+  
+  .scoreArtMedal-inner {
+    font-size: 1.6rem;
+  }
+  
+  .scoreTitleText {
+    font-size: clamp(1.1rem, 5vw, 1.5rem);
+  }
+  
+  .scoreSummaryText {
+    font-size: 0.8rem;
+    margin: 0.8rem 0 0.4rem;
+  }
+  
+  .scoreHighRow {
+    font-size: 0.85rem;
+  }
+  
+  .scoreHeaderBadge {
+    font-size: 0.65rem;
+    padding: 3px 10px;
+  }
+  
+  .btn-small {
+    font-size: 0.95rem;
+  }
+  
+  .scoreBtnLabelSub {
+    font-size: 0.65rem;
+  }
+}
+</style>
+</head>
+<body>
+<div class="ui">
+  <div class="card" id="messageCard">
+    <h5 id="greetingSubhead" style="font-weight: 500; margin: 0; padding: 0; margin-bottom: 0.5rem; color: rgb(135, 241, 241);">M SOUQ WISHES YOU A</h5>
+    <h1 id="greetingTitle"></h1>
+    <div class="stat-strip">
+      <span class="stat-pill" id="scoreStat">Score 0</span>
+  <span class="stat-pill" id="comboStat">Combo x1</span>
+      <span class="stat-pill" id="bestStat">Best 0</span>
+    </div>
+    <div class="combo-track">
+      <div class="combo-track-fill" id="comboProgress"></div>
+    </div>
+    <div class="controls" id="controls" style="margin-top:12px;">
+      <div style="color:#D21F3C;font-weight:700;font-size:1.1rem;" id="counter">
+        <span class="counter-score">✨ 0</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="center-tip" id="centerTip" style="display:none;"></div>
+
+<canvas id="canvas"></canvas>
+<div class="game-timer" id="gameTimer" style="display:none;">60</div>
+<div class="bottom-gradient"></div>
+
+<!-- Language Selection Modal -->
+<div class="overlay" id="languageOverlay" style="display:flex;">
+  <div class="overlayBox languageBox" style="max-width: 420px; text-align:center;">
+
+    <div class="overlay-header-tag">
+      <span class="overlay-header-tag-dot"></span>
+      <span id="languageTagText">SELECT LANGUAGE</span>
+    </div>
+
+    <h2 id="languageHeading" style="margin-bottom:0.35rem;">Choose your language</h2>
+    <p class="overlay-subtitle" id="languageSubtitle">Pick how you want to play.</p>
+
+    <div class="language-buttons">
+      <button class="btn-small lang-btn" data-lang="en" id="englishBtn">English</button>
+      <button class="btn-small lang-btn" data-lang="ar" id="arabicBtn">العربية</button>
+    </div>
+  </div>
+</div>
+
+<!-- Welcome/Start Game Modal -->
+<div class="overlay" id="welcomeOverlay" style="display:none;">
+  <div class="overlayBox" style="max-width: 520px;">
+
+    <div class="overlay-header-tag">
+      <span class="overlay-header-tag-dot"></span>
+      <span id="welcomeTagText">NATIONAL DAY CHALLENGE</span>
+    </div>
+
+    <div class="modal-meta-strip modal-meta-strip--image">
+      <img src="startmodal.jpg" alt="Game instructions" style="width:100%;max-width:360px;height:auto;border-radius:14px;display:block;">
+    </div>
+
+    <p class="tip-p">
+      <strong id="tipHeading">Before you start</strong>
+      <ul class="tip-list">
+        <li><span class="tip-list-badge"></span><span id="tipLine1">Tap anywhere on the sky to launch a burst.</span></li>
+        <li><span class="tip-list-badge"></span><span id="tipLine2">Each hit adds to your score and Combo.</span></li>
+        <li><span class="tip-list-badge"></span><span id="tipLine3">Keep tapping as quick as you can.</span></li>
+        <li><span class="tip-list-badge"></span><span id="tipLine4">Save your score and win exciting prizes.</span></li>
+      </ul>
+    </p>
+
+    <div class="modal-footer-row">
+      <div class="modal-footer-right">
+        <button class="btn-small" id="startGameFromModal">
+          <span class="start-cta-label" id="startButtonLabel">Tap to begin</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Win overlay -->
+<div class="overlay" id="winOverlay" style="display:none;">
+  <div class="scoreOverlayBox">
+    <div class="scoreOverlayBox-inner">
+      <div class="scoreHeaderBadge">
+        <span class="scoreHeaderBadge-dot"></span>
+        <span id="winBadgeText">YOU DID IT</span>
+      </div>
+      <div class="scoreTitleRow">
+        <div class="scoreTitleText" id="winTitleText">Victory!</div>
+      </div>
+      <div class="scoreArtWrap">
+        <div class="scoreArtMedal">
+          <div class="scoreArtMedal-inner">🎆</div>
+        </div>
+      </div>
+      <p id="winSummary" class="scoreSummaryText"></p>
+      <p id="winBest" class="scoreHighRow"></p>
+      <div class="scoreButtonsRow">
+        <button class="btn-small scoreBtn" id="winPlayAgainBtn">
+          <span class="scoreBtnLabelMain" id="winPlayAgainLabel">Play Again</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lose overlay -->
+<div class="overlay" id="loseOverlay" style="display:none;">
+  <div class="scoreOverlayBox">
+    <div class="scoreOverlayBox-inner">
+      <div class="scoreHeaderBadge">
+        <span class="scoreHeaderBadge-dot"></span>
+        <span id="loseBadgeText">KEEP GOING</span>
+      </div>
+      <div class="scoreTitleRow">
+        <div class="scoreTitleText" id="loseTitleText">Try Again</div>
+      </div>
+      <div class="scoreArtWrap">
+        <div class="scoreArtMedal">
+          <div class="scoreArtMedal-inner">💥</div>
+        </div>
+      </div>
+      <p id="loseSummary" class="scoreSummaryText"></p>
+      <p id="loseBest" class="scoreHighRow"></p>
+      <div class="scoreButtonsRow">
+        <button class="btn-small scoreBtn" id="losePlayAgainBtn">
+          <span class="scoreBtnLabelMain" id="losePlayAgainLabel">Play Again</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const greetingTitleEl = document.getElementById('greetingTitle');
+const greetingSubheadEl = document.getElementById('greetingSubhead');
+const counterEl = document.getElementById('counter');
+const centerTipEl = document.getElementById('centerTip');
+const timerEl = document.getElementById('gameTimer');
+const welcomeOverlay = document.getElementById('welcomeOverlay');
+const languageOverlay = document.getElementById('languageOverlay');
+const languageHeadingEl = document.getElementById('languageHeading');
+const languageSubtitleEl = document.getElementById('languageSubtitle');
+const languageTagTextEl = document.getElementById('languageTagText');
+const englishBtn = document.getElementById('englishBtn');
+const arabicBtn = document.getElementById('arabicBtn');
+const welcomeTagTextEl = document.getElementById('welcomeTagText');
+const tipHeadingEl = document.getElementById('tipHeading');
+const tipLineEls = [
+  document.getElementById('tipLine1'),
+  document.getElementById('tipLine2'),
+  document.getElementById('tipLine3'),
+  document.getElementById('tipLine4')
+];
+const startButtonLabelEl = document.getElementById('startButtonLabel');
+const scoreStatEl = document.getElementById('scoreStat');
+const comboStatEl = document.getElementById('comboStat');
+const bestStatEl = document.getElementById('bestStat');
+const comboProgressEl = document.getElementById('comboProgress');
+const messageCard = document.getElementById('messageCard');
+const winOverlay = document.getElementById('winOverlay');
+const loseOverlay = document.getElementById('loseOverlay');
+const winSummaryEl = document.getElementById('winSummary');
+const loseSummaryEl = document.getElementById('loseSummary');
+const winBestEl = document.getElementById('winBest');
+const loseBestEl = document.getElementById('loseBest');
+const winPlayAgainBtn = document.getElementById('winPlayAgainBtn');
+const losePlayAgainBtn = document.getElementById('losePlayAgainBtn');
+const winBadgeTextEl = document.getElementById('winBadgeText');
+const winTitleTextEl = document.getElementById('winTitleText');
+const loseBadgeTextEl = document.getElementById('loseBadgeText');
+const loseTitleTextEl = document.getElementById('loseTitleText');
+const winPlayAgainLabelEl = document.getElementById('winPlayAgainLabel');
+const losePlayAgainLabelEl = document.getElementById('losePlayAgainLabel');
+const startGameFromModal = document.getElementById('startGameFromModal');
+
+const translations = {
+  en: {
+    dir: 'ltr',
+    greeting: 'HAPPY NATIONAL DAY!',
+    greetingSubhead: 'M SOUQ WISHES YOU A',
+    centerTip: 'Tap anywhere to light the sky!',
+    welcomeTag: 'NATIONAL DAY CHALLENGE',
+    tipHeading: 'Before you start',
+    tips: [
+      'Tap anywhere on the sky to launch a burst.',
+      'Each hit adds to your score and Combo.',
+      'Keep tapping as quick as you can.',
+      'Save your score and win exciting prizes.'
+    ],
+    startButton: 'Tap to begin',
+    scoreLabel: score => `Score ${score}`,
+    comboLabel: multiplier => `Combo x${multiplier}`,
+    bestLabel: best => `Best ${best}`,
+    counterActive: score => `${score} firework${score === 1 ? '' : 's'} burst so far`,
+    counterIdle: count => `${count} firework${count === 1 ? '' : 's'} burst so far`,
+    languageTag: 'SELECT LANGUAGE',
+    languageHeading: 'Choose your language',
+    languageSubtitle: 'Pick how you want to play.',
+    winBadge: 'YOU DID IT',
+    winTitle: 'Victory!',
+    loseBadge: 'KEEP GOING',
+    loseTitle: 'Try Again',
+    playAgain: 'Play Again',
+    winSummary: (score, rate, winThreshold) => `You launched <strong style="color:#D21F3C; font-size:1.3rem; font-weight:500;">${score}</strong> fireworks<br>That's <strong>${rate}</strong> hits/sec<br>You crossed the ${winThreshold} fireworks goal!`,
+    loseSummary: (score, rate, winThreshold, remaining) => `You launched <strong style="color:#D21F3C; font-size:1.3rem; font-weight:500;">${score}</strong> fireworks<br>That's <strong>${rate}</strong> hits/sec<br>Need ${winThreshold} to win – just ${remaining} more bursts!`,
+    bestMessage: (bestScore, isNew) => isNew ? `🏆 New high score: ${bestScore}!` : `Best so far: ${bestScore}`,
+    timerGameOver: 'GAME OVER',
+    milestone: count => `${count} FIREWORKS!`
+  },
+  ar: {
+    dir: 'rtl',
+    greeting: 'عيد وطني سعيد!',
+    greetingSubhead: 'إم سوق يتمنى لك',
+    centerTip: 'اضغط على السماء لتولّع الألعاب!',
+    welcomeTag: 'تحدي اليوم الوطني',
+    tipHeading: 'قبل ما تبدأ',
+    tips: [
+      'المس السماء بأي مكان لإطلاق الألعاب النارية.',
+      'كل ضربة ترفع نقاطك والـكومبو.',
+      'اضغط بسرعة قد ما تقدر.',
+      'احفظ نتيجتك واربح جوائز حلوة.'
+    ],
+    startButton: 'اضغط وابدأ',
+    scoreLabel: score => `النقاط ${score}`,
+    comboLabel: multiplier => `الكومبو x${multiplier}`,
+    bestLabel: best => `أفضل رقم ${best}`,
+    counterActive: score => `${score} لعبة نارية لحد الآن`,
+    counterIdle: count => `${count} لعبة نارية لحد الآن`,
+    languageTag: 'اختر اللغة',
+    languageHeading: 'اختر لغتك',
+    languageSubtitle: 'حدد الطريقة اللي تحب تلعب فيها.',
+    winBadge: 'خلصتها',
+    winTitle: 'فزت!',
+    loseBadge: 'كمل المحاولة',
+    loseTitle: 'حاول مرة ثانية',
+    playAgain: 'العب من جديد',
+    winSummary: (score, rate, winThreshold) => `أطلقت <strong style="color:#D21F3C; font-size:1.3rem; font-weight:500;">${score}</strong> لعبة نارية<br>هذا يساوي <strong>${rate}</strong> ضغطة بالثانية<br>تجاوزت هدف ${winThreshold} لعبة نارية!`,
+    loseSummary: (score, rate, winThreshold, remaining) => `أطلقت <strong style="color:#D21F3C; font-size:1.3rem; font-weight:500;">${score}</strong> لعبة نارية<br>هذا يساوي <strong>${rate}</strong> ضغطة بالثانية<br>تحتاج ${winThreshold} عشان تفوز – باقي لك ${remaining}!`,
+    bestMessage: (bestScore, isNew) => isNew ? `🏆 رقم جديد: ${bestScore}!` : `أفضل نتيجة: ${bestScore}`,
+    timerGameOver: 'انتهت الجولة',
+    milestone: count => `${count} لعبة نارية!`
+  }
+};
+
+let currentLang = 'en';
+
+function applyLanguage(lang){
+  const dict = translations[lang];
+  if(!dict) return;
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = dict.dir;
+  if(greetingTitleEl) greetingTitleEl.innerHTML = `<h1 class="highlight">${dict.greeting}</h1>`;
+  if(greetingSubheadEl) greetingSubheadEl.textContent = dict.greetingSubhead;
+  if(centerTipEl) centerTipEl.textContent = dict.centerTip;
+  if(languageHeadingEl) languageHeadingEl.textContent = dict.languageHeading;
+  if(languageSubtitleEl) languageSubtitleEl.textContent = dict.languageSubtitle;
+  if(languageTagTextEl) languageTagTextEl.textContent = dict.languageTag;
+  if(welcomeTagTextEl) welcomeTagTextEl.textContent = dict.welcomeTag;
+  if(tipHeadingEl) tipHeadingEl.textContent = dict.tipHeading;
+  tipLineEls.forEach((el, idx)=>{
+    if(el && dict.tips[idx]) el.textContent = dict.tips[idx];
+  });
+  if(startButtonLabelEl) startButtonLabelEl.textContent = dict.startButton;
+  if(winBadgeTextEl) winBadgeTextEl.textContent = dict.winBadge;
+  if(winTitleTextEl) winTitleTextEl.textContent = dict.winTitle;
+  if(loseBadgeTextEl) loseBadgeTextEl.textContent = dict.loseBadge;
+  if(loseTitleTextEl) loseTitleTextEl.textContent = dict.loseTitle;
+  if(winPlayAgainLabelEl) winPlayAgainLabelEl.textContent = dict.playAgain;
+  if(losePlayAgainLabelEl) losePlayAgainLabelEl.textContent = dict.playAgain;
+  updateScoreUI();
+  updateCounter();
+}
+
+function selectLanguage(lang){
+  applyLanguage(lang);
+  if(languageOverlay) languageOverlay.style.display = 'none';
+  if(welcomeOverlay) welcomeOverlay.style.display = 'flex';
+}
+
+if(englishBtn){
+  englishBtn.addEventListener('click', ()=> selectLanguage('en'));
+}
+
+if(arabicBtn){
+  arabicBtn.addEventListener('click', ()=> selectLanguage('ar'));
+}
+
+function initLanguage(){
+  applyLanguage('en');
+  if(languageOverlay) languageOverlay.style.display = 'flex';
+  if(welcomeOverlay) welcomeOverlay.style.display = 'none';
+}
+
+function showLanguagePrompt(){
+  if(languageOverlay) languageOverlay.style.display = 'flex';
+  if(welcomeOverlay) welcomeOverlay.style.display = 'none';
+}
+
+// --- Global variables (must be declared before classes that use them) ---
+const fireworks = [];
+let burstCount = 0;
+let userBurstCount = 0;
+let userTipHidden = false;
+let bestScore = 0;
+
+// Fixed performance settings for consistent visuals across all devices
+const performanceSettings = {
+  tier: 'high',
+  maxFPS: 60,
+  trailLength: 12,
+  baseParticleCount: 80,
+  extraParticleCount: 60,
+  heartParticleCount: 80,
+  heartChance: 0.05,
+  canvasFadeAlpha: 0.25,
+  pointerCooldown: 70,
+  enableConfetti: true,
+  confettiInterval: 1200,
+  maxConfetti: 18,
+  launchGain: 0.25,
+  explosionGain: 0.35,
+  allowAudio: true,
+  vibrationStrength: 0,
+  autoFireworkInterval: 12000
+};
+performanceSettings.frameInterval = 1000 / performanceSettings.maxFPS;
+
+// Do not toggle low-power mode; keep visuals identical for all devices
+
+// Game state
+let isGameActive = false;
+let isGameOverSequence = false;
+let isTimerStarted = false; // Track if timer has started
+const gameDuration = 30; // seconds
+const winThreshold = 250;
+let gameTimerInterval = null;
+let gameTimeLeft = gameDuration;
+let gameUserCount = 0; // count only user-triggered explosions during game
+let gameScore = 0;
+let gameMilestones = []; // track {milestone: number, seconds: number}
+let gameStartTime = 0; // track when the game started
+let comboCount = 0;
+let comboMultiplier = 1;
+let comboTimer = null;
+let comboExpiresAt = null;
+let peakMultiplier = 1;
+let lastMultiplier = 1;
+let cardPulseTimeout = null;
+let lastPointerLaunch = 0;
+let lastFrameTime = 0;
+let isComboBarDisabled = false;
+let particlesReduced = false;
+let lowPowerClassSet = false;
+const fpsCheckInterval = 2000; // ms window to sample rAF frames
+const fpsDropThreshold = 45;   // FPS threshold below which we consider it lagging
+const fpsRecoverThreshold = 54; // FPS threshold above which we can gently recover
+const fpsDropStrikesNeeded = 2; // number of consecutive low-FPS windows before disabling
+let fpsFrames = 0;
+let fpsWindowStart = performance.now();
+let lowFpsStrikes = 0;
+// Dynamic explosion particle scaling to smooth spikes
+let dynamicParticleScale = 1;
+
+// Disable audio when entering low-performance mode
+function disableAudio(){
+  if(!performanceSettings.allowAudio) return;
+  performanceSettings.allowAudio = false;
+  if(audioCtx){
+    try{ audioCtx.close(); }catch(e){}
+    audioCtx = null;
+  }
+}
+const comboWindow = 1200; // ms before Combo resets (harder)
+const comboLevelThresholds = [
+  0, 6, 14, 24, 36, 52, 72, 96, 124, 156
+]; // consecutive hits needed for each Combo step (x1-x10), harder progression
+const maxComboMultiplier = comboLevelThresholds.length;
+
+// Auto-assist (combo-driven) settings
+let lastAutoAssistTime = 0;
+const autoAssistCooldown = 1500; // ms between auto-assist bursts
+const autoAssistMaxBurst = 3;
+
+function triggerAssistBurst(count){
+  // Launch multiple fireworks in the same frame (simultaneous)
+  for(let i=0;i<count;i++){
+    const tx=80+Math.random()*(canvas.width-160);
+    const ty=60+Math.random()*(canvas.height*0.5);
+    // auto-assist fireworks count towards hits/score and Combo
+    fireworks.push(new Firework(tx,ty,true));
+  }
+}
+
+function maybeTriggerAutoAssist(level){
+  const now = performance.now();
+  if(now - lastAutoAssistTime < autoAssistCooldown) return;
+  let count = 0;
+  if(level === 10) count = 4;
+  else if(level === 8) count = 3;
+  else if(level > 6) count = 2;
+  if(count > 0){
+    triggerAssistBurst(Math.min(count, autoAssistMaxBurst));
+    lastAutoAssistTime = now;
+  }
+}
+
+// --- Fireworks and visuals (same as before) ---
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+resize(); window.addEventListener('resize', resize);
+
+let audioCtx = null;
+// Reuse noise buffers to avoid per-explosion allocations
+let launchNoiseBuffer = null;
+let explosionNoiseBuffer = null;
+function createAudioCtx(){
+  if (!performanceSettings.allowAudio) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+}
+function playLaunchSound(){
+  if(!performanceSettings.allowAudio||!audioCtx)return;
+  if(!launchNoiseBuffer){
+    launchNoiseBuffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate*0.25), audioCtx.sampleRate);
+    const d = launchNoiseBuffer.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+  }
+  const n=audioCtx.createBufferSource();
+  n.buffer=launchNoiseBuffer;
+  const f=audioCtx.createBiquadFilter();
+  f.type='lowpass';
+  f.frequency.value=900;
+  const g=audioCtx.createGain();
+  g.gain.value=performanceSettings.launchGain;
+  g.gain.exponentialRampToValueAtTime(0.003,audioCtx.currentTime+0.3);
+  n.connect(f);f.connect(g);g.connect(audioCtx.destination);
+  n.start();n.stop(audioCtx.currentTime+0.3);
+}
+function playExplosionSound(){
+  if(!performanceSettings.allowAudio||!audioCtx)return;
+  if(!explosionNoiseBuffer){
+    explosionNoiseBuffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate*0.45), audioCtx.sampleRate);
+    const d = explosionNoiseBuffer.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*0.12));
+  }
+  const n=audioCtx.createBufferSource();
+  n.buffer=explosionNoiseBuffer;
+  const f=audioCtx.createBiquadFilter();
+  f.type='bandpass';
+  f.frequency.value=1000;
+  const g=audioCtx.createGain();
+  g.gain.value=performanceSettings.explosionGain;
+  g.gain.exponentialRampToValueAtTime(0.003,audioCtx.currentTime+0.5);
+  n.connect(f);f.connect(g);g.connect(audioCtx.destination);
+  n.start();n.stop(audioCtx.currentTime+0.5);
+}
+
+class Particle {
+  constructor(x,y,color,colorIdx){
+    this.x=x;this.y=y;
+    this.colorIdx=colorIdx; // Store index instead of string
+    this.vx=(Math.random()-0.5)*10;
+    this.vy=(Math.random()-0.5)*10;
+    this.alpha=1;
+    this.decay=0.01+Math.random()*0.02;
+    this.gravity=0.12;
+    this.size=Math.random()*3+0.8;
+  }
+  update(){this.vy+=this.gravity;this.alpha-=this.decay;this.x+=this.vx;this.y+=this.vy;}
+}
+
+class HeartParticle extends Particle {
+  constructor(x,y,colorIdx,angle,radius){
+    super(x,y,null,colorIdx);
+    this.angle=angle;
+    this.radius=radius;
+  }
+  update(){this.alpha-=0.02; this.x += Math.sin(this.angle)*this.radius; this.y += Math.cos(this.angle)*this.radius; this.radius*=0.95;}
+}
+
+const OMAN_COLORS = ['#D21F3C', '#FFFFFF', '#007A3D'];
+function omColor(){ return OMAN_COLORS[Math.floor(Math.random()*OMAN_COLORS.length)]; }
+
+// Object pools for particle reuse
+const particlePool = [];
+const heartParticlePool = [];
+const maxPoolSize = 500;
+
+function getParticle(x,y,colorIdx){
+  let p;
+  if(particlePool.length > 0){
+    p = particlePool.pop();
+    p.x = x; p.y = y; p.colorIdx = colorIdx;
+    p.vx = (Math.random()-0.5)*10;
+    p.vy = (Math.random()-0.5)*10;
+    p.alpha = 1;
+    p.decay = 0.01+Math.random()*0.02;
+    p.size = Math.random()*3+0.8;
+  } else {
+    p = new Particle(x,y,null,colorIdx);
+  }
+  return p;
+}
+
+function getHeartParticle(x,y,colorIdx,angle,radius){
+  let p;
+  if(heartParticlePool.length > 0){
+    p = heartParticlePool.pop();
+    p.x = x; p.y = y; p.colorIdx = colorIdx;
+    p.angle = angle; p.radius = radius;
+    p.vx = (Math.random()-0.5)*10;
+    p.vy = (Math.random()-0.5)*10;
+    p.alpha = 1;
+    p.decay = 0.01+Math.random()*0.02;
+    p.size = Math.random()*3+0.8;
+  } else {
+    p = new HeartParticle(x,y,colorIdx,angle,radius);
+  }
+  return p;
+}
+
+function returnParticle(p){
+  if(particlePool.length < maxPoolSize){
+    particlePool.push(p);
+  }
+}
+
+function returnHeartParticle(p){
+  if(heartParticlePool.length < maxPoolSize){
+    heartParticlePool.push(p);
+  }
+}
+
+class Firework {
+  constructor(targetX,targetY,isUserTriggered=false){
+    this.startX=canvas.width/2;this.startY=canvas.height;this.x=this.startX;this.y=this.startY;
+    this.targetX=targetX;this.targetY=targetY;
+    this.isUserTriggered=isUserTriggered;
+    const a=Math.atan2(targetY-this.startY,targetX-this.startX);
+    const s=13+Math.random()*4;
+    this.vx=Math.cos(a)*s;this.vy=Math.sin(a)*s;
+    this.trail=[];this.trailMax=performanceSettings.trailLength;this.exploded=false;this.particles=[];
+    this.hue=Math.random()*360;
+    this.color = omColor();
+    this.isHeart = Math.random()<performanceSettings.heartChance;
+    playLaunchSound();
+  }
+  explode(){
+    this.exploded=true;
+    burstCount++;
+    
+    // Count all fireworks that explode during an active game or game-over sequence
+    if(isGameActive || isGameOverSequence){
+      if(this.isUserTriggered){
+        userBurstCount++;
+        gameUserCount++;
+        // Check if we should hide the tip after 2 user bursts
+        if(userBurstCount >= 2 && !userTipHidden){
+          userTipHidden = true;
+          centerTipEl.classList.add('fade-out');
+          setTimeout(() => {
+            centerTipEl.style.display = 'none';
+          }, 800);
+        }
+      }
+      registerCombo();
+    } else {
+      // Pre-game ambient fireworks only update the ambient counter
+      updateCounter();
+    }
+    
+    const occupancyFactor = Math.max(0.5, 1 - (fireworks.length / 6));
+    const scale = Math.max(0.35, dynamicParticleScale) * occupancyFactor;
+    const preferHeart = this.isHeart && scale >= 0.6;
+    
+    // Pre-allocate particles array with known size to avoid dynamic resizing
+    let count;
+    if(preferHeart){
+      count = Math.max(24, Math.floor(performanceSettings.heartParticleCount * scale));
+      this.particles = new Array(count);
+      const angleStep = (2*Math.PI/count);
+      const colorCount = OMAN_COLORS.length;
+      for(let i=0;i<count;i++){
+        const t = i*angleStep;
+        const colorIdx = i % colorCount;
+        this.particles[i] = getHeartParticle(this.x,this.y,colorIdx,t,Math.random()*5+2);
+      }
+      this.isHeartExplosion = true;
+    } else {
+      const baseCount = performanceSettings.baseParticleCount+Math.floor(Math.random()*performanceSettings.extraParticleCount);
+      count = Math.max(16, Math.floor(baseCount * scale));
+      this.particles = new Array(count);
+      const colorCount = OMAN_COLORS.length;
+      for(let i=0;i<count;i++){
+        const colorIdx = i % colorCount;
+        this.particles[i] = getParticle(this.x,this.y,colorIdx);
+      }
+      this.isHeartExplosion = false;
+    }
+    playExplosionSound();
+    if(navigator.vibrate && performanceSettings.vibrationStrength){
+      navigator.vibrate(performanceSettings.vibrationStrength);
+    }
+  }
+  update(){
+    if(!this.exploded){
+      this.trail.push({x:this.x,y:this.y});if(this.trail.length>this.trailMax)this.trail.shift();
+      this.x+=this.vx;this.y+=this.vy;
+      const dist=Math.hypot(this.targetX-this.x,this.targetY-this.y);
+      if(dist<12||this.y<0)this.explode();
+    } else {
+      // Batch update particles and remove dead ones in single pass
+      let writeIdx = 0;
+      const returnFunc = this.isHeartExplosion ? returnHeartParticle : returnParticle;
+      for(let i=0;i<this.particles.length;i++){
+        const p = this.particles[i];
+        p.update();
+        if(p.alpha > 0){
+          if(writeIdx !== i) this.particles[writeIdx] = p;
+          writeIdx++;
+        } else {
+          returnFunc(p); // Return dead particles to pool
+        }
+      }
+      this.particles.length = writeIdx; // Trim array
+    }
+  }
+  draw(){
+    if(!this.exploded){
+      ctx.beginPath();ctx.moveTo(this.trail[0]?.x||this.x,this.trail[0]?.y||this.y);
+      for(let t of this.trail)ctx.lineTo(t.x,t.y);
+      ctx.strokeStyle=this.color;ctx.lineWidth=2;ctx.stroke();
+      ctx.beginPath();ctx.fillStyle=this.color;ctx.arc(this.x,this.y,3,0,Math.PI*2);ctx.fill();
+    } else {
+      // Ultra-optimized particle rendering with grouped color batching
+      const len = this.particles.length;
+      if(len === 0) return;
+      
+      // Group by color index and batch render
+      const groups = [[], [], []]; // Pre-sized for 3 Oman colors
+      for(let i=0;i<len;i++){
+        const p = this.particles[i];
+        if(p.alpha > 0) groups[p.colorIdx].push(p);
+      }
+      
+      // Render each color group in batch
+      for(let c=0;c<3;c++){
+        const particles = groups[c];
+        const pLen = particles.length;
+        if(pLen === 0) continue;
+        
+        ctx.fillStyle = OMAN_COLORS[c];
+        for(let i=0;i<pLen;i++){
+          const p = particles[i];
+          ctx.globalAlpha = p.alpha;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+}
+
+// Game state
+
+function updateCounter() {
+  if(!counterEl) return;
+  const dict = translations[currentLang];
+  if(isGameActive){
+    counterEl.innerHTML = `<span class="counter-score">✨ ${dict.counterActive(gameScore)}</span>`;
+    if (gameScore > 0 && gameScore % 50 === 0) {
+      showMilestone(gameScore);
+      // Track milestone with elapsed time
+      const secondsElapsed = gameStartTime > 0 ? Math.round((performance.now() - gameStartTime) / 1000) : 0;
+      gameMilestones.push({milestone: gameScore, seconds: secondsElapsed});
+    }
+  } else {
+    counterEl.innerHTML = `<span class="counter-score">✨ ${dict.counterIdle(burstCount)}</span>`;
+    if (burstCount > 0 && burstCount % 50 === 0) {
+      showMilestone(burstCount);
+    }
+  }
+}
+
+function updateScoreUI(){
+  const dict = translations[currentLang];
+  if(scoreStatEl) scoreStatEl.textContent = dict.scoreLabel(gameScore);
+  if(comboStatEl) comboStatEl.textContent = dict.comboLabel(comboMultiplier);
+  if(bestStatEl) bestStatEl.textContent = dict.bestLabel(bestScore);
+  updateComboPillVisualState();
+  updateCounter();
+}
+
+function updateComboPillVisualState(){
+  if(!comboStatEl) return;
+  comboStatEl.classList.remove('combo-red','combo-gold');
+  if(comboMultiplier >= 6){
+    comboStatEl.classList.add('combo-gold');
+  } else if(comboMultiplier >= 2){
+    comboStatEl.classList.add('combo-red');
+  }
+}
+
+function triggerCardPulse(){
+  if(!messageCard) return;
+  messageCard.classList.add('is-charged');
+  if(cardPulseTimeout) clearTimeout(cardPulseTimeout);
+  cardPulseTimeout = setTimeout(()=>{
+    messageCard.classList.remove('is-charged');
+  }, 280);
+}
+
+function calculateComboMultiplier(count){
+  let level = 1;
+  for(let i = comboLevelThresholds.length - 1; i >= 0; i--){
+    if(count >= comboLevelThresholds[i]){
+      level = i + 1;
+      break;
+    }
+  }
+  return Math.min(level, maxComboMultiplier);
+}
+
+function flashComboPill(){
+  if(!comboStatEl) return;
+  comboStatEl.classList.remove('is-boost');
+  void comboStatEl.offsetWidth;
+  comboStatEl.classList.add('is-boost');
+}
+
+function dropCombo(){
+  comboCount = 0;
+  comboMultiplier = 1;
+  comboExpiresAt = null;
+  if(comboTimer){
+    clearTimeout(comboTimer);
+    comboTimer = null;
+  }
+  lastMultiplier = 1;
+  if(comboStatEl) comboStatEl.classList.remove('is-boost');
+  if(messageCard) messageCard.classList.remove('is-charged');
+  updateScoreUI();
+  updateComboProgress(performance.now());
+}
+
+function registerCombo(){
+  comboCount++;
+  comboMultiplier = calculateComboMultiplier(comboCount);
+  if(comboMultiplier > peakMultiplier) peakMultiplier = comboMultiplier;
+  if(comboMultiplier > lastMultiplier){
+    flashComboPill();
+    // When Combo level increases, occasionally auto-fire a small burst
+    maybeTriggerAutoAssist(comboMultiplier);
+    lastMultiplier = comboMultiplier;
+  }
+  // Score equals hits (user-triggered only); combo only affects extra fireworks
+  gameScore += 1;
+  comboExpiresAt = performance.now() + comboWindow;
+  if(comboTimer) clearTimeout(comboTimer);
+  comboTimer = setTimeout(dropCombo, comboWindow);
+  triggerCardPulse();
+  updateScoreUI();
+}
+
+function updateComboProgress(now){
+  if(isComboBarDisabled || !comboProgressEl) return;
+  if(comboExpiresAt && comboExpiresAt > now){
+    const remaining = comboExpiresAt - now;
+    const pct = Math.max(0, Math.min(1, remaining / comboWindow));
+    comboProgressEl.style.width = `${pct * 100}%`;
+    comboProgressEl.style.opacity = 0.9;
+  } else {
+    comboProgressEl.style.width = '0%';
+    comboProgressEl.style.opacity = 0.25;
+  }
+}
+
+function disableComboBar(){
+  if(isComboBarDisabled) return;
+  isComboBarDisabled = true;
+  const comboTrack = document.querySelector('.combo-track');
+  if(comboTrack && comboTrack.parentNode){
+    comboTrack.parentNode.removeChild(comboTrack);
+  }
+}
+
+function reduceParticleCounts(){
+  if(particlesReduced) return;
+  particlesReduced = true;
+  // Reduce fireworks particle counts to lighten render/update cost
+  performanceSettings.baseParticleCount = Math.max(24, Math.floor(performanceSettings.baseParticleCount * 0.25));
+  performanceSettings.extraParticleCount = Math.max(12, Math.floor(performanceSettings.extraParticleCount * 0.25));
+  performanceSettings.heartParticleCount = Math.max(36, Math.floor(performanceSettings.heartParticleCount * 0.25));
+  // Slightly shorten trails to reduce line rendering
+  performanceSettings.trailLength = Math.max(6, Math.floor(performanceSettings.trailLength * 0.5));
+  dynamicParticleScale = Math.max(0.35, dynamicParticleScale * 0.8);
+}
+
+
+function showMilestone(count) {
+  // Create milestone element
+  const milestone = document.createElement('div');
+  milestone.className = 'milestone-popup';
+  milestone.textContent = translations[currentLang].milestone(count);
+  document.body.appendChild(milestone);
+  
+  // Remove after animation
+  setTimeout(() => {
+    if (milestone.parentNode) {
+      milestone.parentNode.removeChild(milestone);
+    }
+  }, 3000);
+}
+
+addEventListener('pointerdown',e=>{
+  if(!isGameActive || isGameOverSequence) return; // Only allow clicks during active game
+  const now = performance.now();
+  if(now - lastPointerLaunch < performanceSettings.pointerCooldown) return;
+  lastPointerLaunch = now;
+  if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+  
+  // Start timer on first user click
+  if(!isTimerStarted){
+    isTimerStarted = true;
+    startGameTimer();
+  }
+  
+  // Mark this firework as user-triggered
+  fireworks.push(new Firework(e.clientX,e.clientY,true));
+});
+
+let lastAuto=0;
+function maybeAuto(now){
+  if(isGameActive) return; // disable automatic fireworks during the game
+  // Also disable when welcome overlay is showing
+  if(welcomeOverlay.style.display === 'flex') return;
+  if(!lastAuto)lastAuto=now;
+  const maxAmbientBursts = performanceSettings.tier === 'low' ? 12 : 12;
+  if(fireworks.length > maxAmbientBursts) return;
+  if(now-lastAuto>=performanceSettings.autoFireworkInterval){
+    const tx=80+Math.random()*(canvas.width-160);
+    const ty=60+Math.random()*(canvas.height*0.5);
+    // This firework is NOT user-triggered (false by default)
+    fireworks.push(new Firework(tx,ty,false));
+    lastAuto=now;
+  }
+}
+
+function animate(time){
+  // FPS sampling for adaptive combo bar removal
+  fpsFrames++;
+  if(time - fpsWindowStart >= fpsCheckInterval){
+    const fps = (fpsFrames * 1000) / (time - fpsWindowStart);
+    if(fps < fpsDropThreshold){
+      lowFpsStrikes++;
+      dynamicParticleScale = Math.max(0.35, dynamicParticleScale * 0.9);
+    } else {
+      lowFpsStrikes = 0;
+      if(fps > fpsRecoverThreshold){
+        dynamicParticleScale = Math.min(1, dynamicParticleScale * 1.05);
+      }
+    }
+    fpsFrames = 0;
+    fpsWindowStart = time;
+    if(lowFpsStrikes >= fpsDropStrikesNeeded){
+      if(!lowPowerClassSet){
+        document.documentElement.classList.add('low-power');
+        lowPowerClassSet = true;
+      }
+      if(!isComboBarDisabled) disableComboBar();
+      reduceParticleCounts();
+      disableAudio();
+    }
+  }
+
+  if(time - lastFrameTime >= performanceSettings.frameInterval){
+    const deltaTime = time - lastFrameTime;
+    lastFrameTime = time;
+    
+    ctx.fillStyle = `rgba(0,0,20,${performanceSettings.canvasFadeAlpha})`;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    
+    // Reset global alpha once at the start of each frame
+    ctx.globalAlpha = 1;
+
+    maybeAuto(time);
+    
+    // Update and draw in single pass to improve cache locality
+    for(let i=fireworks.length-1;i>=0;i--){
+      const f=fireworks[i];
+      f.update();
+      f.draw();
+      if(f.exploded&&f.particles.length===0) fireworks.splice(i,1);
+    }
+    
+    // Reset global alpha at the end to ensure clean state
+    ctx.globalAlpha = 1;
+    
+    updateComboProgress(time);
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+
+function startGame(){
+  createAudioCtx();
+  welcomeOverlay.style.display = 'none';
+  if(winOverlay) winOverlay.style.display = 'none';
+  if(loseOverlay) loseOverlay.style.display = 'none';
+  isGameOverSequence = false;
+  isGameActive = true;
+  isTimerStarted = false; // Timer will start on first click
+  gameTimeLeft = gameDuration;
+  gameUserCount = 0;
+  gameScore = 0;
+  gameMilestones = []; // Reset milestones for new game
+  gameStartTime = performance.now(); // Track when game started
+  burstCount = 0;
+  userBurstCount = 0;
+  // Ensure the center tip can hide again for a fresh game
+  userTipHidden = false;
+  comboCount = 0;
+  comboMultiplier = 1;
+  peakMultiplier = 1;
+  lastMultiplier = 1;
+  comboExpiresAt = null;
+  if(comboTimer){
+    clearTimeout(comboTimer);
+    comboTimer = null;
+  }
+  if(cardPulseTimeout){
+    clearTimeout(cardPulseTimeout);
+    cardPulseTimeout = null;
+  }
+  if(comboStatEl) comboStatEl.classList.remove('is-boost');
+  if(messageCard) messageCard.classList.remove('is-charged');
+  lastPointerLaunch = 0;
+  lastFrameTime = 0;
+  updateScoreUI();
+  updateComboProgress(performance.now());
+  timerEl.style.display = 'none'; // Hide timer until first click
+  timerEl.textContent = gameTimeLeft;
+  centerTipEl.style.display = 'block';
+  centerTipEl.classList.remove('fade-out');
+  fireworks.length = 0;
+  const introBursts = performanceSettings.tier === 'low' ? 1 : 3;
+  for(let i=0;i<introBursts;i++){
+    setTimeout(()=>fireworks.push(new Firework(100+Math.random()*(canvas.width-200),120+Math.random()*140,false)),i*180);
+  }
+  if(gameTimerInterval) clearInterval(gameTimerInterval);
+}
+
+function startGameTimer(){
+  timerEl.style.display = 'block'; // Show timer when countdown starts
+  const endAt = performance.now() + gameDuration*1000;
+  gameTimerInterval = setInterval(()=>{
+    const now = performance.now();
+    const remain = Math.max(0, Math.ceil((endAt - now)/1000));
+    if(remain !== gameTimeLeft){
+      gameTimeLeft = remain;
+      timerEl.textContent = gameTimeLeft;
+    }
+    if(now >= endAt){
+      handleGameOverSequence();
+    }
+  }, 200);
+}
+
+function handleGameOverSequence(){
+  if(isGameOverSequence) return;
+  isGameOverSequence = true;
+  // Stop accepting input immediately
+  isGameActive = false;
+  if(gameTimerInterval) clearInterval(gameTimerInterval);
+
+  timerEl.style.display = 'block';
+  timerEl.textContent = translations[currentLang].timerGameOver;
+
+  const totalSpurts = 7;
+  const perSpurt = 3;
+  const spurtDelay = 350;
+  for(let i = 0; i < totalSpurts; i++){
+    setTimeout(()=>{
+      for(let j = 0; j < perSpurt; j++){
+        const tx = 80 + Math.random() * (canvas.width - 160);
+        const ty = 60 + Math.random() * (canvas.height * 0.5);
+        fireworks.push(new Firework(tx, ty, false));
+      }
+    }, i * spurtDelay);
+  }
+  const celebrationDuration = totalSpurts * spurtDelay + 600; // small buffer after last spurt
+  setTimeout(()=>{
+    timerEl.style.display = 'none';
+    endGame();
+    isGameOverSequence = false;
+  }, celebrationDuration);
+}
+
+function endGame(){
+  if(!isGameActive && !isGameOverSequence) return;
+  dropCombo();
+  isGameActive = false;
+  if(gameTimerInterval) clearInterval(gameTimerInterval);
+  timerEl.style.display = 'none';
+  centerTipEl.style.display = 'none';
+  
+  const previousBest = loadBestScore();
+  const isNewRecord = gameScore > previousBest;
+  if(isNewRecord){
+    saveBestScore(gameScore);
+    bestScore = gameScore;
+  } else {
+    bestScore = previousBest;
+  }
+  updateScoreUI();
+  
+  const rate = (gameScore / gameDuration).toFixed(2);
+  const hasWon = gameScore >= winThreshold;
+  const dict = translations[currentLang];
+
+  if(hasWon){
+    if(winSummaryEl) winSummaryEl.innerHTML = dict.winSummary(gameScore, rate, winThreshold);
+    if(winBestEl) winBestEl.textContent = dict.bestMessage(bestScore, isNewRecord);
+    if(winOverlay) winOverlay.style.display = 'flex';
+    if(loseOverlay) loseOverlay.style.display = 'none';
+  } else {
+    const remaining = Math.max(1, winThreshold - gameScore);
+    if(loseSummaryEl) loseSummaryEl.innerHTML = dict.loseSummary(gameScore, rate, winThreshold, remaining);
+    if(loseBestEl) loseBestEl.textContent = dict.bestMessage(bestScore, isNewRecord);
+    if(loseOverlay) loseOverlay.style.display = 'flex';
+    if(winOverlay) winOverlay.style.display = 'none';
+  }
+}
+
+startGameFromModal.addEventListener('click', startGame);
+if(winPlayAgainBtn){
+  winPlayAgainBtn.addEventListener('click', ()=>{
+    if(winOverlay) winOverlay.style.display = 'none';
+    showLanguagePrompt();
+  });
+}
+
+if(losePlayAgainBtn){
+  losePlayAgainBtn.addEventListener('click', ()=>{
+    if(loseOverlay) loseOverlay.style.display = 'none';
+    showLanguagePrompt();
+  });
+}
+
+window.addEventListener('blur', ()=>{
+  if(isGameActive) dropCombo();
+});
+
+function saveBestScore(score){
+  try{
+    localStorage.setItem('fireworksBestScore', score.toString());
+  }catch(e){}
+}
+
+function loadBestScore(){
+  try{
+    const saved = localStorage.getItem('fireworksBestScore');
+    return saved ? parseInt(saved, 10) : 0;
+  }catch(e){
+    return 0;
+  }
+}
+
+bestScore = loadBestScore();
+initLanguage();
+updateScoreUI();
+updateComboProgress(performance.now());
+</script>
+
+</body>
+</html>
